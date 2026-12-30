@@ -15,7 +15,8 @@ document.addEventListener('DOMContentLoaded', () => {
     theme: localStorage.getItem('music_theme') || 'Dark',
     selectedRowIndex: null,
     sortCol: null,
-    sortAsc: true
+    sortAsc: true,
+    coverRecordByKey: new Map()
   };
 
   // DOM Elements
@@ -44,6 +45,7 @@ document.addEventListener('DOMContentLoaded', () => {
     activeFilterTags: document.getElementById('active-filter-tags'),
     btnViewMono: document.getElementById('btn-view-mono'),
     btnViewTable: document.getElementById('btn-view-table'),
+    btnViewCovers: document.getElementById('btn-view-covers'),
     btnZoomOut: document.getElementById('btn-zoom-out'),
     btnZoomIn: document.getElementById('btn-zoom-in'),
 
@@ -52,6 +54,13 @@ document.addEventListener('DOMContentLoaded', () => {
     monoDisplay: document.getElementById('mono-display'),
     tableDisplay: document.getElementById('table-display'),
     tableBody: document.getElementById('table-body'),
+    coversDisplay: document.getElementById('covers-display'),
+
+    // Album detail modal
+    albumModal: document.getElementById('album-modal'),
+    btnCloseAlbumModal: document.getElementById('btn-close-album-modal'),
+    albumModalTitle: document.getElementById('album-modal-title'),
+    albumModalBody: document.getElementById('album-modal-body'),
 
     // Modals
     genreModal: document.getElementById('genre-modal'),
@@ -103,22 +112,18 @@ document.addEventListener('DOMContentLoaded', () => {
   // --- View Mode Toggle ---
   function setViewMode(mode) {
     state.viewMode = mode;
-    if (mode === 'mono') {
-      elements.btnViewMono.classList.add('active');
-      elements.btnViewTable.classList.remove('active');
-      elements.monoDisplay.style.display = 'block';
-      elements.tableDisplay.style.display = 'none';
-    } else {
-      elements.btnViewMono.classList.remove('active');
-      elements.btnViewTable.classList.add('active');
-      elements.monoDisplay.style.display = 'none';
-      elements.tableDisplay.style.display = 'table';
-    }
+    elements.btnViewMono.classList.toggle('active', mode === 'mono');
+    elements.btnViewTable.classList.toggle('active', mode === 'table');
+    elements.btnViewCovers.classList.toggle('active', mode === 'covers');
+    elements.monoDisplay.style.display = mode === 'mono' ? 'block' : 'none';
+    elements.tableDisplay.style.display = mode === 'table' ? 'table' : 'none';
+    elements.coversDisplay.style.display = mode === 'covers' ? 'grid' : 'none';
     renderResults();
   }
 
   elements.btnViewMono.addEventListener('click', () => setViewMode('mono'));
   elements.btnViewTable.addEventListener('click', () => setViewMode('table'));
+  elements.btnViewCovers.addEventListener('click', () => setViewMode('covers'));
 
   // --- Initialize Options from Library ---
   function populateFilterOptions() {
@@ -424,6 +429,7 @@ document.addEventListener('DOMContentLoaded', () => {
         </div>
       `;
       elements.tableBody.innerHTML = '';
+      elements.coversDisplay.innerHTML = '';
       return;
     }
 
@@ -436,16 +442,113 @@ document.addEventListener('DOMContentLoaded', () => {
         </div>
       `;
       elements.monoDisplay.innerHTML = emptyHtml;
-      elements.tableBody.innerHTML = `<tr><td colspan="8" style="text-align: center; padding: 40px; color: var(--text-muted);">No records found matching filters.</td></tr>`;
+      elements.coversDisplay.innerHTML = emptyHtml;
+      elements.tableBody.innerHTML = `<tr><td colspan="9" style="text-align: center; padding: 40px; color: var(--text-muted);">No records found matching filters.</td></tr>`;
       return;
     }
 
     if (state.viewMode === 'mono') {
       renderMonospaceView();
+    } else if (state.viewMode === 'covers') {
+      renderCoversView();
     } else {
       renderTableView();
     }
   }
+
+  // --- Album Covers ---
+  function escapeHtml(value) {
+    return String(value ?? '').replace(/[&<>"']/g, ch => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[ch]));
+  }
+
+  function ratingClassFor(rating) {
+    if (rating >= 8.5) return 'rating-high';
+    if (rating >= 7.0) return 'rating-mid';
+    return 'rating-low';
+  }
+
+  function coverImgHtml(url, size, record) {
+    const alt = escapeHtml(`${record.title} — ${record.creator}`);
+    return `<img src="${escapeHtml(CoverArt.sized(url, size))}" alt="${alt}" loading="lazy" decoding="async">`;
+  }
+
+  /**
+   * Cover slot: an <img> when the URL is known, otherwise a placeholder that
+   * gets filled once the online lookup finishes (see observePendingCovers).
+   */
+  function coverHtml(record, size, extraClass = '') {
+    const url = CoverArt.lookup(record);
+    const stateClass = url ? '' : (url === null ? 'no-cover' : 'pending-cover');
+    return `
+      <div class="cover ${extraClass} ${stateClass}" data-cover-key="${escapeHtml(CoverArt.keyFor(record))}" data-cover-size="${size}">
+        ${url ? coverImgHtml(url, size, record) : ''}
+      </div>`;
+  }
+
+  function fillCoverSlots(record, url) {
+    const key = CoverArt.keyFor(record);
+    document.querySelectorAll('.cover.pending-cover').forEach(slot => {
+      if (slot.dataset.coverKey !== key) return;
+      slot.classList.remove('pending-cover');
+      if (url) {
+        slot.innerHTML = coverImgHtml(url, slot.dataset.coverSize, record);
+      } else {
+        slot.classList.add('no-cover');
+      }
+    });
+  }
+
+  // Only look up covers that scroll into view, so the online API is used sparingly.
+  const coverObserver = 'IntersectionObserver' in window
+    ? new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if (!entry.isIntersecting) return;
+        coverObserver.unobserve(entry.target);
+        const record = state.coverRecordByKey.get(entry.target.dataset.coverKey);
+        if (record) CoverArt.request(record).then(url => fillCoverSlots(record, url));
+      });
+    }, { rootMargin: '300px' })
+    : null;
+
+  function observePendingCovers(container) {
+    if (!coverObserver) return;
+    coverObserver.disconnect();
+    container.querySelectorAll('.cover.pending-cover').forEach(slot => coverObserver.observe(slot));
+  }
+
+  // Broken image URL → show the placeholder instead.
+  document.addEventListener('error', (e) => {
+    const img = e.target;
+    if (img && img.tagName === 'IMG' && img.parentElement && img.parentElement.classList.contains('cover')) {
+      img.parentElement.classList.add('no-cover');
+      img.remove();
+    }
+  }, true);
+
+  function openAlbumModal(record) {
+    const url = CoverArt.lookup(record);
+    const genresHtml = record.genres.map(g => `<span class="genre-tag-pill">${escapeHtml(g)}</span>`).join('');
+    const meta = [record.recordType, record.year || null, record.language].filter(Boolean).map(escapeHtml).join(' · ');
+
+    elements.albumModalTitle.textContent = record.title;
+    elements.albumModalBody.innerHTML = `
+      <div class="cover cover-large ${url ? '' : (url === null ? 'no-cover' : 'pending-cover')}" data-cover-key="${escapeHtml(CoverArt.keyFor(record))}" data-cover-size="1000">
+        ${url ? coverImgHtml(url, 1000, record) : ''}
+      </div>
+      <div class="album-modal-info">
+        <div class="album-modal-artist">${escapeHtml(record.creator)}</div>
+        <div class="album-modal-meta">${meta}</div>
+        <div class="album-modal-genres">${genresHtml}</div>
+        <span class="rating-badge ${ratingClassFor(record.rating)}">${(record.rating || 0).toFixed(2)} / 10</span>
+      </div>
+    `;
+    if (url === undefined) CoverArt.request(record).then(found => fillCoverSlots(record, found));
+    openModal(elements.albumModal);
+  }
+
+  elements.btnCloseAlbumModal.addEventListener('click', () => closeModal(elements.albumModal));
 
   // 1. Monospace DataFrame View
   function renderMonospaceView() {
@@ -474,15 +577,14 @@ document.addEventListener('DOMContentLoaded', () => {
   function renderTableView() {
     elements.tableBody.innerHTML = state.currentRecords.map((r, idx) => {
       const isSelected = state.selectedRowIndex === idx;
-      let ratingClass = 'rating-low';
-      if (r.rating >= 8.5) ratingClass = 'rating-high';
-      else if (r.rating >= 7.0) ratingClass = 'rating-mid';
+      const ratingClass = ratingClassFor(r.rating);
 
       const genresHtml = r.genres.map(g => `<span class="genre-tag-pill">${g}</span>`).join('');
 
       return `
         <tr class="${isSelected ? 'selected' : ''}" data-idx="${idx}">
           <td style="color: var(--text-muted);">${idx}</td>
+          <td class="cover-col" title="Show cover">${coverHtml(r, 120, 'cover-thumb')}</td>
           <td style="font-weight: 600; color: var(--text-primary);">${r.title}</td>
           <td>${r.creator}</td>
           <td>${r.recordType}</td>
@@ -495,12 +597,41 @@ document.addEventListener('DOMContentLoaded', () => {
     }).join('');
 
     elements.tableBody.querySelectorAll('tr').forEach(tr => {
-      tr.addEventListener('click', () => {
+      tr.addEventListener('click', (e) => {
         const idx = parseInt(tr.dataset.idx, 10);
+        if (e.target.closest('.cover-col')) {
+          openAlbumModal(state.currentRecords[idx]);
+          return;
+        }
         state.selectedRowIndex = state.selectedRowIndex === idx ? null : idx;
         renderTableView();
       });
     });
+
+    observePendingCovers(elements.tableBody);
+  }
+
+  // 3. Album Covers Grid View
+  function renderCoversView() {
+    elements.coversDisplay.innerHTML = state.currentRecords.map((r, idx) => `
+      <button type="button" class="album-card" data-idx="${idx}" title="${escapeHtml(`${r.title} — ${r.creator}`)}">
+        ${coverHtml(r, 400, 'cover-card')}
+        <span class="album-card-info">
+          <span class="album-card-title">${escapeHtml(r.title)}</span>
+          <span class="album-card-artist">${escapeHtml(r.creator)}</span>
+          <span class="album-card-meta">
+            <span>${escapeHtml([r.year || null, r.recordType].filter(Boolean).join(' · '))}</span>
+            <span class="rating-badge ${ratingClassFor(r.rating)}">${(r.rating || 0).toFixed(1)}</span>
+          </span>
+        </span>
+      </button>
+    `).join('');
+
+    elements.coversDisplay.querySelectorAll('.album-card').forEach(card => {
+      card.addEventListener('click', () => openAlbumModal(state.currentRecords[parseInt(card.dataset.idx, 10)]));
+    });
+
+    observePendingCovers(elements.coversDisplay);
   }
 
   // Table Column Sorting
@@ -579,8 +710,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
     try {
       elements.statsText.textContent = 'Downloading from Google Drive...';
-      const loaded = await fetchFromDriveProxy(proxyUrl);
+      const [loaded] = await Promise.all([fetchFromDriveProxy(proxyUrl), CoverArt.init()]);
       state.library.loadFromRows(loaded.rows, loaded.fileName);
+      state.coverRecordByKey = new Map(state.library.records.map(r => [CoverArt.keyFor(r), r]));
       populateFilterOptions();
       clearAllFilters();
       console.info(`Library loaded from ${loaded.source}: ${loaded.fileName}`);

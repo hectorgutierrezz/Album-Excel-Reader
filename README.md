@@ -80,3 +80,21 @@ Columnas en la primera fila:
 * **LANGUAGE** — idioma
 * **YEAR** — año (4 dígitos)
 * **MARK(/10)** o **MARK** — nota sobre 10
+
+---
+
+## Portadas de los álbumes
+
+La vista **Covers** muestra los álbumes como cuadrícula de portadas, y la vista **Data Table** añade una miniatura a cada fila. Al hacer clic en una portada se abre en grande con los datos del álbum.
+
+Las portadas salen de `data/covers.json`, que relaciona cada álbum (`artista|título`, en minúsculas) con la URL de su portada:
+
+- **Automático:** el workflow `.github/workflows/covers.yml` se ejecuta cada día, busca las portadas de los álbumes nuevos de la Sheet (Deezer y, si no, iTunes) y hace commit del JSON. También se puede lanzar a mano en *Actions → Update album covers → Run workflow*.
+- **En local:**
+  ```bash
+  python3 scripts/fetch_covers.py                 # solo los álbumes nuevos
+  python3 scripts/fetch_covers.py --retry-missing # reintenta los que salieron como null
+  ```
+- **Mientras tanto**, si un álbum aún no está en el JSON, la web lo busca en iTunes desde el navegador y lo guarda en caché.
+
+**Corregir una portada:** edita su URL en `data/covers.json` (o pon `null` para que no salga ninguna). El script no vuelve a tocar las entradas que ya existen. Si un artista aparece en la Sheet con un nombre corto (p. ej. `IDKhow`), añádelo a `ARTIST_ALIASES` en `scripts/fetch_covers.py`.

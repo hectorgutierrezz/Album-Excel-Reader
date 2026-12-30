@@ -805,6 +805,178 @@ html, body {
 }
 
 /* ==========================================================================
+   Album Covers
+   ========================================================================== */
+.cover {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background: linear-gradient(135deg, var(--bg-input), var(--bg-card-hover));
+}
+
+.cover img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Placeholder when there is no cover (or it is still being looked up) */
+.cover.no-cover::after,
+.cover.pending-cover::after {
+  content: '♪';
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+  font-size: 1.4em;
+}
+
+.cover.pending-cover::after {
+  opacity: 0.45;
+}
+
+/* Table thumbnail */
+.table-view th.cover-col,
+.table-view td.cover-col {
+  width: 1%;
+  padding-top: 5px;
+  padding-bottom: 5px;
+  padding-right: 0;
+}
+
+.cover-thumb {
+  width: calc(var(--font-size-table) * 3);
+  font-size: var(--font-size-table);
+  border-radius: 4px;
+  box-shadow: var(--shadow-sm);
+  transition: transform var(--transition-fast);
+}
+
+.table-view td.cover-col:hover .cover-thumb {
+  transform: scale(1.08);
+}
+
+/* Covers grid view — card size follows the +/- zoom buttons */
+.covers-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(calc(var(--font-size-table) * 12), 1fr));
+  gap: 18px;
+  font-size: var(--font-size-table);
+}
+
+.covers-grid .empty-state {
+  grid-column: 1 / -1;
+}
+
+.album-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 8px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: transform var(--transition-fast), background-color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.album-card:hover,
+.album-card:focus-visible {
+  background: var(--bg-card-hover);
+  border-color: var(--border-focus);
+  transform: translateY(-2px);
+  outline: none;
+}
+
+.cover-card {
+  width: 100%;
+  font-size: 2em;
+  box-shadow: var(--shadow-md);
+}
+
+.album-card-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 0 2px 2px;
+}
+
+.album-card-title,
+.album-card-artist {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.album-card-title {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.album-card-artist {
+  color: var(--text-secondary);
+  font-size: 0.92em;
+}
+
+.album-card-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: 4px;
+  color: var(--text-muted);
+  font-size: 0.85em;
+}
+
+/* Album detail modal */
+.album-modal-dialog {
+  width: 460px;
+  max-height: 92vh;
+}
+
+.album-modal-body {
+  padding: 18px 20px 20px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.cover-large {
+  width: 100%;
+  font-size: 4rem;
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
+}
+
+.album-modal-info {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.album-modal-artist {
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.album-modal-meta {
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+}
+
+/* ==========================================================================
    Responsive Design
    ========================================================================== */
 @media (max-width: 900px) {

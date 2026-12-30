@@ -1,0 +1,41 @@
+# Busca las portadas de los álbumes nuevos de la Google Sheet y actualiza data/covers.json.
+# Se ejecuta cada día y también a mano desde la pestaña Actions → "Update album covers" → Run workflow.
+name: Update album covers
+
+on:
+  schedule:
+    - cron: '0 4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: covers
+  cancel-in-progress: false
+
+jobs:
+  covers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Fetch covers for new albums
+        run: python3 scripts/fetch_covers.py
+
+      - name: Commit changes
+        run: |
+          if git diff --quiet -- data/covers.json; then
+            echo "No new covers."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/covers.json
+          git commit -m "Update album covers"
+          git push

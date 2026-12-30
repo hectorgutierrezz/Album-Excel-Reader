@@ -15,7 +15,7 @@
     href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
     rel="stylesheet">
 
-  <link rel="stylesheet" href="css/styles.css?v=1.3">
+  <link rel="stylesheet" href="css/styles.css?v=1.4">
 </head>
 
 <body>
@@ -150,6 +150,7 @@
           <div class="view-mode-toggle" title="Switch Display Style">
             <button type="button" class="view-btn active" id="btn-view-mono">DataFrame</button>
             <button type="button" class="view-btn" id="btn-view-table">Data Table (Web)</button>
+            <button type="button" class="view-btn" id="btn-view-covers">Covers</button>
           </div>
 
           <!-- Zoom Font Controls -->
@@ -176,6 +177,7 @@
           <thead>
             <tr>
               <th data-sort="index">#</th>
+              <th class="cover-col" aria-label="Cover"></th>
               <th data-sort="title">Record <span class="sort-icon">↕</span></th>
               <th data-sort="creator">Creator / Artists <span class="sort-icon">↕</span></th>
               <th data-sort="recordType">Type <span class="sort-icon">↕</span></th>
@@ -187,6 +189,9 @@
           </thead>
           <tbody id="table-body"></tbody>
         </table>
+
+        <!-- Album Covers Grid View -->
+        <div class="covers-grid" id="covers-display" style="display: none;"></div>
       </section>
     </main>
   </div>
@@ -237,10 +242,22 @@
     </div>
   </div>
 
+  <!-- Album Detail Modal (large cover) -->
+  <div class="modal-backdrop" id="album-modal" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="modal-dialog album-modal-dialog">
+      <div class="modal-header">
+        <h3 id="album-modal-title">Album</h3>
+        <button type="button" class="btn-modal-close" id="btn-close-album-modal" aria-label="Close">&times;</button>
+      </div>
+      <div class="album-modal-body" id="album-modal-body"></div>
+    </div>
+  </div>
+
   <script src="vendor/xlsx.full.min.js"></script>
-  <script src="js/config.js?v=1.5"></script>
-  <script src="js/music_library.js?v=1.5"></script>
-  <script src="js/app.js?v=1.5"></script>
+  <script src="js/config.js?v=1.6"></script>
+  <script src="js/music_library.js?v=1.6"></script>
+  <script src="js/covers.js?v=1.6"></script>
+  <script src="js/app.js?v=1.6"></script>
 </body>
 
 </html>
