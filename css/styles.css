@@ -660,20 +660,32 @@ html, body {
   display: inline-block;
 }
 
-.rating-high {
+/* Rating scale: < 5 red · 5–7 yellow · 7–9 green · 9–10 blue */
+.rating-great {
+  background: rgba(59, 130, 246, 0.18);
+  color: #60a5fa;
+}
+
+.rating-good {
   background: rgba(16, 185, 129, 0.15);
   color: #34d399;
 }
 
-.rating-mid {
-  background: rgba(59, 130, 246, 0.15);
-  color: #60a5fa;
+.rating-ok {
+  background: rgba(234, 179, 8, 0.15);
+  color: #facc15;
 }
 
-.rating-low {
-  background: rgba(245, 158, 11, 0.15);
-  color: #fbbf24;
+.rating-bad {
+  background: rgba(239, 68, 68, 0.16);
+  color: #f87171;
 }
+
+/* Darker text on light backgrounds so every colour stays readable */
+[data-theme="light"] .rating-great { background: rgba(59, 130, 246, 0.12); color: #1d4ed8; }
+[data-theme="light"] .rating-good  { background: rgba(16, 185, 129, 0.14); color: #047857; }
+[data-theme="light"] .rating-ok    { background: rgba(234, 179, 8, 0.2);   color: #854d0e; }
+[data-theme="light"] .rating-bad   { background: rgba(239, 68, 68, 0.12);  color: #b91c1c; }
 
 /* Empty State Message */
 .empty-state {

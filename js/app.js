@@ -463,10 +463,12 @@ document.addEventListener('DOMContentLoaded', () => {
     }[ch]));
   }
 
+  // < 5 red · 5–7 yellow · 7–9 green · 9–10 blue
   function ratingClassFor(rating) {
-    if (rating >= 8.5) return 'rating-high';
-    if (rating >= 7.0) return 'rating-mid';
-    return 'rating-low';
+    if (rating >= 9.0) return 'rating-great';
+    if (rating >= 7.0) return 'rating-good';
+    if (rating >= 5.0) return 'rating-ok';
+    return 'rating-bad';
   }
 
   function coverImgHtml(url, size, record) {
@@ -583,7 +585,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
       return `
         <tr class="${isSelected ? 'selected' : ''}" data-idx="${idx}">
-          <td style="color: var(--text-muted);">${idx}</td>
+          <td style="color: var(--text-muted);">${idx + 1}</td>
           <td class="cover-col" title="Show cover">${coverHtml(r, 120, 'cover-thumb')}</td>
           <td style="font-weight: 600; color: var(--text-primary);">${r.title}</td>
           <td>${r.creator}</td>
