@@ -435,7 +435,7 @@ class MusicLibraryJS {
     };
 
     const rows = target.map((r, idx) => ({
-      index: String(idx),
+      index: String(idx + 1),
       records: truncate(r.title),
       creator: truncate(r.creator),
       type: truncate(r.recordType),

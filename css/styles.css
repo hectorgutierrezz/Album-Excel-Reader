@@ -660,7 +660,12 @@ html, body {
   display: inline-block;
 }
 
-/* Rating scale: < 5 red · 5–7 yellow · 7–8 light green · 8–9 green · 9–10 blue */
+/* Rating scale: < 5 red · 5–7 yellow · 7–8 light green · 8–9 green · 9–10 blue · 10 lilac */
+.rating-perfect {
+  background: rgba(168, 85, 247, 0.18);
+  color: #c084fc;
+}
+
 .rating-great {
   background: rgba(59, 130, 246, 0.18);
   color: #60a5fa;
@@ -687,6 +692,7 @@ html, body {
 }
 
 /* Darker text on light backgrounds so every colour stays readable */
+[data-theme="light"] .rating-perfect { background: rgba(168, 85, 247, 0.14); color: #7e22ce; }
 [data-theme="light"] .rating-great { background: rgba(59, 130, 246, 0.12); color: #1d4ed8; }
 [data-theme="light"] .rating-verygood { background: rgba(16, 185, 129, 0.14); color: #047857; }
 [data-theme="light"] .rating-good  { background: rgba(132, 204, 22, 0.18); color: #4d7c0f; }

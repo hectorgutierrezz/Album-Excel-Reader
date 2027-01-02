@@ -463,8 +463,9 @@ document.addEventListener('DOMContentLoaded', () => {
     }[ch]));
   }
 
-  // < 5 red · 5–7 yellow · 7–8 light green · 8–9 green · 9–10 blue
+  // < 5 red · 5–7 yellow · 7–8 light green · 8–9 green · 9–10 blue · 10 lilac
   function ratingClassFor(rating) {
+    if (rating >= 10.0) return 'rating-perfect';
     if (rating >= 9.0) return 'rating-great';
     if (rating >= 8.0) return 'rating-verygood';
     if (rating >= 7.0) return 'rating-good';
